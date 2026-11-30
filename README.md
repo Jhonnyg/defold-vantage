@@ -39,6 +39,8 @@ Then fetch libraries from the Defold editor.
    control.
 
 The component acquires input focus automatically during `init()`.
+First-person mode starts at the camera game object's local position, yaw, and
+pitch. You can set the starting pose in the collection or in a script's `init()`.
 
 ## Input Actions
 
