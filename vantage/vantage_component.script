@@ -54,6 +54,20 @@ local function save_camera_transform(camera)
 	camera.rotation = go.get_rotation(camera.id)
 end
 
+local function initialize_first_person(camera)
+	save_camera_transform(camera)
+	local forward = vmath.rotate(camera.rotation, vmath.vector3(0, 0, -1))
+	local horizontal = math.sqrt(forward.x * forward.x + forward.z * forward.z)
+	camera.pitch = math.deg(math.atan2(forward.y, horizontal))
+	if horizontal < 0.000001 then
+		-- When looking straight up or down, only the right axis gives us a heading.
+		local right = vmath.rotate(camera.rotation, vmath.vector3(1, 0, 0))
+		camera.yaw = math.deg(math.atan2(-right.z, right.x))
+	else
+		camera.yaw = math.deg(math.atan2(-forward.x, -forward.z))
+	end
+end
+
 local function restore_camera_transform(camera)
 	if camera.position then
 		go.set_position(camera.position, camera.id)
@@ -76,12 +90,17 @@ function init(self)
 		[vantage.VANTAGE_TYPE_WASD] = make_camera("#vantage_component", vantage.VANTAGE_TYPE_WASD),
 		[vantage.VANTAGE_TYPE_ORBITAL] = make_camera("#vantage_component", vantage.VANTAGE_TYPE_ORBITAL),
 	}
-	save_camera_transform(self.cameras[vantage.VANTAGE_TYPE_WASD])
 	save_camera_transform(self.cameras[vantage.VANTAGE_TYPE_ORBITAL])
 	self.camera = self.cameras[get_current_type(self)]
 end
 
 function update(self, dt)
+	-- Capture the pose after all init() calls and before either controller moves the camera.
+	local first_person = self.cameras[vantage.VANTAGE_TYPE_WASD]
+	if not first_person.position then
+		initialize_first_person(first_person)
+	end
+
 	local current_type = get_current_type(self)
 	if current_type ~= self.camera.type then
 		self.camera = self.cameras[current_type]
